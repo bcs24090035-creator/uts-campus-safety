@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Web Admin (Chrome)" type="FlutterRunConfigurationType" factoryName="Flutter">
+    <option name="additionalArgs" value="-d chrome --dart-define-from-file=env.json" />
+    <option name="filePath" value="$PROJECT_DIR$/lib/main_admin.dart" />
+    <method v="2" />
+  </configuration>
+</component>
