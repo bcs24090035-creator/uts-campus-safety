@@ -1,5 +1,7 @@
 -- =====================================================================
 -- RLS / permission tests : authorised AND unauthorised access
+-- (Updated for migration 0004: test reports now include campus_area,
+--  which is required for new reports. Run AFTER migrations 0001-0004.)
 -- Owner : Member 4
 --
 -- HOW TO RUN
@@ -56,10 +58,10 @@ update public.profiles set role = 'admin' where id = '00000000-0000-4000-8000-00
 
 -- A report that belongs to student 2 (old timestamps, so T18 can prove
 -- the updated_at trigger really runs).
-insert into public.incident_reports (id, reporter_id, category, description, latitude, longitude, photo_path,
+insert into public.incident_reports (id, reporter_id, category, description, campus_area, latitude, longitude, photo_path,
                                      created_at, updated_at)
 values ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000000a2',
-        'lighting', 'Street light broken near library', 1.5, 111.8,
+        'lighting', 'Street light broken near library', 'Library', 1.5, 111.8,
         '00000000-0000-4000-8000-0000000000a2/seed.jpg',
         '2000-01-01', '2000-01-01');
 
@@ -98,8 +100,8 @@ select set_config('request.jwt.claims',
 do $$
 declare v_status text;
 begin
-  insert into public.incident_reports (category, description, latitude, longitude, photo_path)
-  values ('safety_hazard', 'Wet floor at Block A lobby', 2.3, 111.83,
+  insert into public.incident_reports (category, description, campus_area, latitude, longitude, photo_path)
+  values ('safety_hazard', 'Wet floor at Block A lobby', 'Block A', 2.3, 111.83,
           '00000000-0000-4000-8000-0000000000a1/photo1.jpg')
   returning status into v_status;
   perform set_config('rls.t03', case when v_status = 'pending' then 'PASS' else 'FAIL (status=' || v_status || ')' end, false);
@@ -110,8 +112,8 @@ end $$;
 -- T04 student cannot create a report pretending to be student 2
 do $$
 begin
-  insert into public.incident_reports (reporter_id, category, description, latitude, longitude)
-  values ('00000000-0000-4000-8000-0000000000a2', 'other', 'impersonation test', 1, 1);
+  insert into public.incident_reports (reporter_id, category, description, campus_area, latitude, longitude)
+  values ('00000000-0000-4000-8000-0000000000a2', 'other', 'impersonation test', 'Block A', 1, 1);
   perform set_config('rls.t04', 'FAIL (impersonation allowed)', false);
 exception when insufficient_privilege then
   perform set_config('rls.t04', 'PASS', false);
@@ -120,8 +122,8 @@ end $$;
 -- T05 student cannot create a report that is already 'resolved'
 do $$
 begin
-  insert into public.incident_reports (category, description, latitude, longitude, status)
-  values ('other', 'status injection test', 1, 1, 'resolved');
+  insert into public.incident_reports (category, description, campus_area, latitude, longitude, status)
+  values ('other', 'status injection test', 'Block A', 1, 1, 'resolved');
   perform set_config('rls.t05', 'FAIL (status injection allowed)', false);
 exception when insufficient_privilege then
   perform set_config('rls.t05', 'PASS', false);
@@ -130,8 +132,8 @@ end $$;
 -- T06 student cannot point photo_path at another user's folder
 do $$
 begin
-  insert into public.incident_reports (category, description, latitude, longitude, photo_path)
-  values ('other', 'photo path test', 1, 1, '00000000-0000-4000-8000-0000000000a2/seed.jpg');
+  insert into public.incident_reports (category, description, campus_area, latitude, longitude, photo_path)
+  values ('other', 'photo path test', 'Block A', 1, 1, '00000000-0000-4000-8000-0000000000a2/seed.jpg');
   perform set_config('rls.t06', 'FAIL (foreign photo_path allowed)', false);
 exception when insufficient_privilege then
   perform set_config('rls.t06', 'PASS', false);
@@ -267,6 +269,16 @@ begin
   select updated_at > '2000-01-02'::timestamptz and status = 'in_progress' into ok
   from public.incident_reports where id = '00000000-0000-4000-8000-0000000000f2';
   perform set_config('rls.t18', case when ok then 'PASS' else 'FAIL' end, false);
+end $$;
+
+-- Remove audit-log rows written by this test's admin (table exists from 0005).
+do $$
+begin
+  if to_regclass('public.moderation_log') is not null then
+    execute $q$delete from public.moderation_log
+               where actor_id = '00000000-0000-4000-8000-0000000000ad'
+                  or report_id = '00000000-0000-4000-8000-0000000000f2'$q$;
+  end if;
 end $$;
 
 delete from auth.users where id in (

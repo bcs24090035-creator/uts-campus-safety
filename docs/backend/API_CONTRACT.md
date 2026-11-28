@@ -1,5 +1,9 @@
 # UTS Campus Safety Reporter — Database & REST API Contract
 
+> **v3 update (migration 0005):** Feed review states, comment moderation, staff replies, audit trail. See [INTEGRATION_0005.md](INTEGRATION_0005.md).
+>
+> **v2 update (migration 0004):** adds Campus Area / Specific Location (text), optional GPS, Report ID (`CSR-YYYY-NNNN`), up to 3 photos + 1 video, Campus Feed, comments, reactions and notifications. See [INTEGRATION_0004.md](INTEGRATION_0004.md) for the new calls and [MIGRATION_0004_PROPOSAL.md](MIGRATION_0004_PROPOSAL.md) for the rules. Sections 1–6 below are still valid; `latitude`/`longitude` are now optional and new reports also require `campus_area`.
+
 **Owner:** Member 4 (Supabase + REST API + Web Admin)  
 **Status:** DRAFT v1 — for team review before integration  
 **Rule:** Nobody changes these tables, columns, values or permissions without group agreement. Any change goes in a **new** migration file. Never edit an old one.

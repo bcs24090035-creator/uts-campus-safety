@@ -240,10 +240,15 @@ class _InfoPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final coords =
-        '${report.latitude.toStringAsFixed(6)}, ${report.longitude.toStringAsFixed(6)}';
-    final mapLink =
-        'https://www.openstreetmap.org/?mlat=${report.latitude}&mlon=${report.longitude}#map=18/${report.latitude}/${report.longitude}';
+    // Since migration 0004 coordinates are optional (text-only location).
+    final lat = report.latitude;
+    final lng = report.longitude;
+    final coords = (lat != null && lng != null)
+        ? '${lat.toStringAsFixed(6)}, ${lng.toStringAsFixed(6)} (${report.locationSource.dbValue.toUpperCase()})'
+        : null;
+    final mapLink = (lat != null && lng != null)
+        ? 'https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=18/$lat/$lng'
+        : null;
 
     return Card(
       child: Padding(
@@ -262,14 +267,20 @@ class _InfoPanel extends StatelessWidget {
             const SizedBox(height: 4),
             SelectableText(report.description, style: t.bodyLarge),
             const Divider(height: 32),
-            _row(context, Icons.place_outlined, 'Location', coords,
-                copy: coords),
-            _row(context, Icons.map_outlined, 'Map link', mapLink, copy: mapLink),
+            _row(context, Icons.place_outlined, 'Location', report.locationLabel),
+            if (coords != null)
+              _row(context, Icons.my_location, 'GPS', coords, copy: coords)
+            else
+              _row(context, Icons.location_off_outlined, 'GPS',
+                  'Not provided (text location only)'),
+            if (mapLink != null)
+              _row(context, Icons.map_outlined, 'Map link', mapLink, copy: mapLink),
             _row(context, Icons.event_outlined, 'Submitted',
                 formatDateTime(report.createdAt)),
             _row(context, Icons.update, 'Last updated',
                 formatDateTime(report.updatedAt)),
-            _row(context, Icons.tag, 'Report ID', report.id, copy: report.id),
+            _row(context, Icons.tag, 'Report ID', report.displayId,
+                copy: report.displayId),
             const Divider(height: 32),
             Text('Update status', style: t.titleMedium),
             const SizedBox(height: 12),
